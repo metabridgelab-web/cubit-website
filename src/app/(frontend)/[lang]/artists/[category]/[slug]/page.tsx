@@ -135,7 +135,8 @@ export default async function ArtistPage({ params }: { params: Promise<Params> }
         </div>
       </section>
 
-      <div className="relative z-10 mx-auto max-w-[1600px] px-5 pb-48 md:px-24">
+      {/* 큰 사진 바로 밑에 프로필 · 갤러리 제목이 붙지 않도록 조금 띄운다 */}
+      <div className="relative z-10 mx-auto max-w-[1600px] px-5 pt-12 pb-48 md:px-24 md:pt-20">
         <div className="grid grid-cols-12 gap-y-20 lg:gap-x-20">
           <div className="col-span-12 lg:col-span-5">
             {profile.length ? (
