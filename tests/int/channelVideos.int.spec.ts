@@ -51,3 +51,14 @@ describe('channel video matching', () => {
     expect(videoIdFromUrl('https://www.youtube.com/watch?v=abcdefghijk&t=1')).toBe('abcdefghijk')
   })
 })
+
+describe('same song on two channels', () => {
+  it('treats titles that differ only in case, spaces or symbols as the same song', async () => {
+    const { sameSong } = await import('@/channelVideos/match')
+    expect(sameSong('FACE TO FACE', 'Face to Face')).toBe(true)
+    expect(sameSong('지금 딱 (TÁ TÁ TÁ)', '지금 딱 (TA TA TA)')).toBe(true)
+    expect(sameSong('SAME WAVE', 'FACE TO FACE')).toBe(false)
+    expect(sameSong('', 'SAME WAVE')).toBe(false)
+    expect(sameSong(null, null)).toBe(false)
+  })
+})

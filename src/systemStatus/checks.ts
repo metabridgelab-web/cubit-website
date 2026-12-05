@@ -2,7 +2,8 @@ import Anthropic from '@anthropic-ai/sdk'
 import { sql } from '@payloadcms/db-postgres'
 import type { Payload } from 'payload'
 
-import { parseFeed, videoIdFromUrl } from '../channelVideos/match'
+import { videoIdFromUrl } from '../channelVideos/match'
+import { CHANNELS, readChannelFeeds } from '../channelVideos/sync'
 
 // 관리자 화면 "오늘의 시스템 점검": 사이트가 기대는 서비스가 지금 제대로 도는지 하나씩 확인한다.
 // 확인할 방법이 없는 것(예: Vercel · Cloudflare 요금)은 "확인 불가"로 두고 확인할 곳의 주소를 붙인다.
@@ -11,7 +12,6 @@ export type CheckState = 'ok' | 'warn' | 'pay' | 'down' | 'unknown'
 export type Check = { key: string; name: string; state: CheckState; detail: string; link?: string; linkLabel?: string }
 export type StatusReport = { checkedAt: string; checks: Check[]; todo: { label: string; count: number; href: string }[] }
 
-const FEED_URL = 'https://www.youtube.com/feeds/videos.xml?playlist_id=UULFX5DIoR5z5kPRTZD_03KGjw'
 const TIMEOUT = 8000
 
 const withTimeout = (ms = TIMEOUT) => AbortSignal.timeout(ms)
@@ -131,9 +131,9 @@ const jobs = async (payload: Payload): Promise<Omit<Check, 'key' | 'name'>> => {
 // 1시간마다 도는 유튜브 새 영상 자동 등록
 const youtube = async (payload: Payload): Promise<Omit<Check, 'key' | 'name'>> => {
   const link = 'https://studio.youtube.com'
-  const response = await fetch(FEED_URL, { signal: withTimeout(), cache: 'no-store' })
-  if (!response.ok) return { state: 'unknown', detail: `유튜브 채널을 읽지 못했습니다 (응답 ${response.status})`, link, linkLabel: '유튜브 스튜디오' }
-  const feed = parseFeed(await response.text())
+  const { videos: feed, failed } = await readChannelFeeds(withTimeout())
+  // 유튜브 피드는 가끔 몇 시간씩 모든 채널에 404를 준다. 그동안은 확인할 수 없다고만 알린다.
+  if (failed.length === CHANNELS.length) return { state: 'unknown', detail: `유튜브 채널을 읽지 못했습니다: ${failed.join(', ')}`, link, linkLabel: '유튜브 스튜디오' }
   const { docs: artists } = await payload.find({ collection: 'artists', depth: 0, limit: 0, pagination: false, select: { videos: true } })
   const { docs: reviews } = await payload.find({ collection: 'channel-video-reviews', depth: 0, limit: 0, pagination: false, select: { youtubeId: true } })
   const known = new Set([
@@ -143,7 +143,8 @@ const youtube = async (payload: Payload): Promise<Omit<Check, 'key' | 'name'>> =
   // 올라온 지 1시간 반이 넘었는데 아직 어디에도 없으면 자동 등록이 멈춘 것
   const missed = feed.filter((video) => !known.has(video.id) && Date.now() - Date.parse(video.published) > 90 * 60 * 1000)
   if (missed.length) return { state: 'down', detail: `올라온 지 1시간 반이 넘은 영상 ${missed.length}개가 아직 등록되지 않았습니다. 자동 등록이 멈췄을 수 있습니다` }
-  return { state: 'ok', detail: '정상 · 새 영상은 1시간 안에 자동으로 들어갑니다', link, linkLabel: '유튜브 스튜디오' }
+  if (failed.length) return { state: 'warn', detail: `일부 채널을 읽지 못했습니다: ${failed.join(', ')}`, link, linkLabel: '유튜브 스튜디오' }
+  return { state: 'ok', detail: `정상 · 채널 ${CHANNELS.length}개의 새 영상은 1시간 안에 자동으로 들어갑니다`, link, linkLabel: '유튜브 스튜디오' }
 }
 
 // 문의 · 견적 알림 메일 (Resend)

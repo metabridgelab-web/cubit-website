@@ -1,9 +1,29 @@
 import type { Payload, PayloadRequest } from 'payload'
 
-import { matchVideo, parseFeed, videoIdFromUrl, type FeedVideo } from './match'
+import { matchVideo, parseFeed, sameSong, videoIdFromUrl, type FeedVideo } from './match'
 
-// 채널의 일반 영상 최신 15개 피드. UULF 목록에는 쇼츠가 들어 있지 않다.
-const FEED_URL = 'https://www.youtube.com/feeds/videos.xml?playlist_id=UULFX5DIoR5z5kPRTZD_03KGjw'
+// 새 영상을 가져올 유튜브 채널들. 각 채널의 일반 영상 최신 15개 피드(UULF 목록에는 쇼츠가 들어 있지 않다).
+// 채널을 더하려면 채널 ID(UC…)의 앞 두 글자 UC를 UULF로 바꿔 넣는다.
+export const CHANNELS = [
+  { name: 'CUBIT MUSIC (@cubitmusic-enter)', feed: 'https://www.youtube.com/feeds/videos.xml?playlist_id=UULFX5DIoR5z5kPRTZD_03KGjw' },
+  { name: 'CUBIT ENTERTAINMENT (@Cubit-Entertainment)', feed: 'https://www.youtube.com/feeds/videos.xml?playlist_id=UULF3WeKt2o2eia5YknuOlcxQA' },
+]
+
+// 모든 채널의 피드를 읽어 하나로 합친다 (같은 영상은 한 번만). 읽지 못한 채널은 failed에 이름을 남긴다.
+export const readChannelFeeds = async (signal?: AbortSignal) => {
+  const videos = new Map<string, FeedVideo>()
+  const failed: string[] = []
+  for (const channel of CHANNELS) {
+    try {
+      const response = await fetch(channel.feed, { cache: 'no-store', signal })
+      if (!response.ok) throw new Error(String(response.status))
+      for (const video of parseFeed(await response.text())) if (!videos.has(video.id)) videos.set(video.id, video)
+    } catch (error) {
+      failed.push(`${channel.name} (${error instanceof Error ? error.message : String(error)})`)
+    }
+  }
+  return { videos: [...videos.values()], failed }
+}
 
 export const youtubeWatchUrl = (id: string) => `https://www.youtube.com/watch?v=${id}`
 
@@ -35,9 +55,9 @@ export const addVideoToArtist = async (args: {
 }
 
 export const syncChannelVideos = async (payload: Payload) => {
-  const response = await fetch(FEED_URL, { cache: 'no-store' })
-  if (!response.ok) throw new Error(`YouTube feed ${response.status}`)
-  const feed = parseFeed(await response.text())
+  const { videos: feed, failed } = await readChannelFeeds()
+  // 한 채널이라도 읽히면 그 채널은 처리하고, 모두 실패했을 때만 오류로 끝낸다
+  if (failed.length === CHANNELS.length) throw new Error(`YouTube feeds failed: ${failed.join(', ')}`)
 
   const { docs: artists } = await payload.find({
     collection: 'artists',
@@ -87,6 +107,13 @@ export const syncChannelVideos = async (payload: Payload) => {
       toReview.push(video.id)
       continue
     }
+    // 다른 채널에 올린 같은 곡일 수 있으니 두 번 넣지 않고 사람에게 넘긴다
+    const artist = artists.find((a) => a.id === match.artistId)
+    if (artist?.videos?.some((v) => sameSong(v.title, match.song))) {
+      await review(video, `이 가수에게 같은 제목의 영상(${match.song})이 이미 있습니다. 다른 채널에 올린 같은 곡이면 "등록 안 함"으로 두세요`, match.song, match.artistId)
+      toReview.push(video.id)
+      continue
+    }
     try {
       await addVideoToArtist({ payload, artistId: match.artistId, url: youtubeWatchUrl(video.id), song: match.song, releaseDate: video.published || null })
       added.push(video.id)
@@ -95,5 +122,5 @@ export const syncChannelVideos = async (payload: Payload) => {
       toReview.push(video.id)
     }
   }
-  return { checked: feed.length, added, toReview }
+  return { checked: feed.length, added, toReview, failed }
 }

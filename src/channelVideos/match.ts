@@ -34,6 +34,9 @@ const compact = (text: string) =>
     .toLowerCase()
     .replace(/[^\p{L}\p{N}]+/gu, '')
 
+// 같은 곡인지 (대소문자 · 띄어쓰기 · 기호 무시). 두 채널에 같은 곡을 올렸을 때 두 번 넣지 않으려고 쓴다.
+export const sameSong = (a?: string | null, b?: string | null) => Boolean(a && b && compact(a) && compact(a) === compact(b))
+
 const NOT_A_SONG =
   /^(?:k-?pop.*|k-?ballad|k-?발라드|발라드|솔로 발라드|ballad|rock|heavy metal|metal|pop|jazz|trot|트로트.*|retro k-?pop|hip-?hop.*|rap|r-?&?-?b.*|electronic.*|edm|blues|country|folk.*|musical|뮤지컬|popera|팝페라|classical.*|contemporary classical.*|world music|soundtrack.*|cubit.*|큐빗.*|.*엔터테인먼트|official.*|mv|뮤직비디오|gospel|ccm|religious.*)$/i
 
