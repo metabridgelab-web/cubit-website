@@ -13,7 +13,13 @@ export function Logo() {
   )
 }
 
+// 위쪽 경로 줄 맨 앞의 "첫 화면" 버튼: 정사각형 로고 + 회사 이름 (둘 다 눌러서 첫 화면으로)
 export function Icon() {
-  // eslint-disable-next-line @next/next/no-img-element
-  return <img src="/brand/cubit-logo.png" alt="CUBIT" width={28} height={28} className="cubit-icon" />
+  return (
+    <span className="cubit-icon">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src="/brand/cubit-logo.png" alt="" width={28} height={28} className="cubit-icon__logo" />
+      <span className="cubit-icon__name">CUBIT ENTERTAINMENT</span>
+    </span>
+  )
 }

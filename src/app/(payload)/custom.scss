@@ -104,10 +104,40 @@ html[data-theme='dark'] {
   }
 }
 
+// Payload는 첫 화면 버튼을 18px 칸에 가둬 로고가 찌그러진다. 칸을 풀고 이름을 옆에 붙인다
+.step-nav .step-nav__home {
+  width: auto;
+  height: auto;
+
+  span {
+    max-width: none;
+  }
+}
+
 .cubit-icon {
-  display: block;
-  width: 28px;
-  height: 28px;
+  display: flex !important;
+  align-items: center;
+  gap: 10px;
+
+  &__logo {
+    flex: none;
+    width: 28px;
+    height: 28px;
+    aspect-ratio: 1 / 1;
+    object-fit: contain;
+  }
+
+  &__name {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.15em;
+    color: #fff;
+  }
+}
+
+a.step-nav__home:hover .cubit-icon__name {
+  color: $cyan;
 }
 
 // ── 첫 화면 ───────────────────────────────────────
