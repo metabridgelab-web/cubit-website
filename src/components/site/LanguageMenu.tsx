@@ -7,11 +7,25 @@ import { useEffect, useRef, useState } from 'react'
 
 import { LOCALES, type LocaleCode } from '@/constants/locales'
 
-// 언어마다 그 언어를 가장 많이 쓰는 나라의 국기 (영어 미국, 포르투갈어 브라질, 아랍어 사우디아라비아)
-const FLAGS: Record<LocaleCode, typeof US> = { en: US, ko: KR, zh: CN, ja: JP, es: ES, fr: FR, pt: BR, ru: RU, ar: SA, hi: IN, bn: BD, id: ID }
+// 언어마다 그 언어를 가장 많이 쓰는 나라의 국기와 나라 이름 (영어 미국, 포르투갈어 브라질, 아랍어 사우디아라비아).
+// 나라 이름은 그 나라 말로 써서, 어느 나라 사람이든 자기 나라를 바로 찾게 한다
+const COUNTRIES: Record<LocaleCode, { flag: typeof US; name: string }> = {
+  en: { flag: US, name: 'United States' },
+  ko: { flag: KR, name: '한국' },
+  zh: { flag: CN, name: '中国' },
+  ja: { flag: JP, name: '日本' },
+  es: { flag: ES, name: 'España' },
+  fr: { flag: FR, name: 'France' },
+  pt: { flag: BR, name: 'Brasil' },
+  ru: { flag: RU, name: 'Россия' },
+  ar: { flag: SA, name: 'السعودية' },
+  hi: { flag: IN, name: 'भारत' },
+  bn: { flag: BD, name: 'বাংলাদেশ' },
+  id: { flag: ID, name: 'Indonesia' },
+}
 
 function Flag({ code }: { code: LocaleCode }) {
-  const Svg = FLAGS[code]
+  const Svg = COUNTRIES[code].flag
   return <Svg aria-hidden className="h-[14px] w-[21px] shrink-0 rounded-[2px] ring-1 ring-white/15" />
 }
 
@@ -70,7 +84,7 @@ export function LanguageMenu({ locale, enabled, label }: { locale: LocaleCode; e
               >
                 <span className="flex items-center gap-3">
                   <Flag code={l.code} />
-                  {l.label}
+                  {COUNTRIES[l.code].name}
                 </span>
                 <span className="flex items-center gap-2 font-mono text-[10px] text-white/30 uppercase">
                   {l.code === locale ? <Check size={14} className="text-cyan" aria-hidden /> : null}
@@ -81,7 +95,7 @@ export function LanguageMenu({ locale, enabled, label }: { locale: LocaleCode; e
           ))}
         </ul>
       ) : null}
-      <span className="sr-only">{current?.label}</span>
+      <span className="sr-only">{current ? COUNTRIES[current.code].name : null}</span>
     </div>
   )
 }
