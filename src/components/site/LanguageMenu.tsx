@@ -1,10 +1,19 @@
 'use client'
 
-import { CaretDown, Check, GlobeSimple } from '@phosphor-icons/react'
+import { CaretDown, Check } from '@phosphor-icons/react'
+import { BD, BR, CN, ES, FR, ID, IN, JP, KR, RU, SA, US } from 'country-flag-icons/react/3x2'
 import { usePathname } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
 
 import { LOCALES, type LocaleCode } from '@/constants/locales'
+
+// 언어마다 그 언어를 가장 많이 쓰는 나라의 국기 (영어 미국, 포르투갈어 브라질, 아랍어 사우디아라비아)
+const FLAGS: Record<LocaleCode, typeof US> = { en: US, ko: KR, zh: CN, ja: JP, es: ES, fr: FR, pt: BR, ru: RU, ar: SA, hi: IN, bn: BD, id: ID }
+
+function Flag({ code }: { code: LocaleCode }) {
+  const Svg = FLAGS[code]
+  return <Svg aria-hidden className="h-[14px] w-[21px] shrink-0 rounded-[2px] ring-1 ring-white/15" />
+}
 
 // 12개 언어 선택. 지금 보는 페이지를 같은 주소의 다른 언어로 연다. 고른 언어는 1년간 기억한다.
 export function LanguageMenu({ locale, enabled, label }: { locale: LocaleCode; enabled: LocaleCode[]; label: string }) {
@@ -38,7 +47,7 @@ export function LanguageMenu({ locale, enabled, label }: { locale: LocaleCode; e
         aria-label={label}
         className="flex h-12 items-center gap-2 rounded-full border border-line px-4 font-mono text-[11px] tracking-[0.2em] uppercase transition-colors hover:border-cyan hover:text-cyan"
       >
-        <GlobeSimple size={16} aria-hidden />
+        <Flag code={locale} />
         <span>{locale}</span>
         <CaretDown size={12} aria-hidden className={open ? 'rotate-180 transition-transform' : 'transition-transform'} />
       </button>
@@ -59,7 +68,10 @@ export function LanguageMenu({ locale, enabled, label }: { locale: LocaleCode; e
                 }}
                 className="flex items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-sm text-white/70 transition-colors hover:bg-white/5 hover:text-white"
               >
-                <span>{l.label}</span>
+                <span className="flex items-center gap-3">
+                  <Flag code={l.code} />
+                  {l.label}
+                </span>
                 <span className="flex items-center gap-2 font-mono text-[10px] text-white/30 uppercase">
                   {l.code === locale ? <Check size={14} className="text-cyan" aria-hidden /> : null}
                   {l.code}
